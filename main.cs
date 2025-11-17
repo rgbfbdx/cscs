@@ -1,67 +1,119 @@
 using System;
 
-class Instrument
+class BankruptException : ApplicationException
 {
-    public string Name { get; set; }
-    public string Description { get; set; }
-    public string HistoryText { get; set; }
+    public BankruptException(string msg) : base(msg) { }
+}
 
-    public Instrument(string name, string desc, string history)
+class Money
+{
+    private long total; // копійки
+
+    public long Hryvnia => total / 100;
+    public long Kopiyka => total % 100;
+
+    public Money(long hrn, long kop)
     {
-        Name = name;
-        Description = desc;
-        HistoryText = history;
+        total = hrn * 100 + kop;
+        if (total < 0) throw new BankruptException("Банкрут!");
     }
 
-    public virtual void Sound() { }
-    public virtual void Show() => Console.WriteLine("Інструмент: " + Name);
-    public virtual void Desc() => Console.WriteLine("Опис: " + Description);
-    public virtual void History() => Console.WriteLine("Історія: " + HistoryText);
-}
+    private Money(long totalKop)
+    {
+        if (totalKop < 0) throw new BankruptException("Банкрут!");
+        total = totalKop;
+    }
 
-class Skripka : Instrument
-{
-    public Skripka() : base("Скрипка", "Струнний інструмент з смичком.", "З'явилась у XVI столітті в Італії.") { }
-    public override void Sound() => Console.Beep(700, 300);
-}
+    public override string ToString() => $"{Hryvnia} грн {Kopiyka} коп";
 
-class Trombon : Instrument
-{
-    public Trombon() : base("Тромбон", "Мідний духовий інструмент.", "Відомий з XV століття.") { }
-    public override void Sound() => Console.Beep(250, 400);
-}
+    public static Money operator +(Money a, Money b) =>
+        new Money(a.total + b.total);
 
-class Ukulele : Instrument
-{
-    public Ukulele() : base("Укулеле", "Гавайська чотириструнна гітара.", "Створена наприкінці XIX століття на Гаваях.") { }
-    public override void Sound() => Console.Beep(500, 300);
-}
+    public static Money operator -(Money a, Money b) =>
+        new Money(a.total - b.total);
 
-class Violonchel : Instrument
-{
-    public Violonchel() : base("Віолончель", "Великий смичковий струнний інструмент.", "З'явилась у XVI столітті як басова скрипка.") { }
-    public override void Sound() => Console.Beep(150, 500);
+    public static Money operator *(Money a, int n) =>
+        new Money(a.total * n);
+
+    public static Money operator /(Money a, int n) =>
+        new Money(a.total / n);
+
+    public static Money operator ++(Money a) =>
+        new Money(a.total + 1);
+
+    public static Money operator --(Money a) =>
+        new Money(a.total - 1);
+
+    public static bool operator <(Money a, Money b) => a.total < b.total;
+    public static bool operator >(Money a, Money b) => a.total > b.total;
+    public static bool operator ==(Money a, Money b) => a.total == b.total;
+    public static bool operator !=(Money a, Money b) => a.total != b.total;
+
+    public override bool Equals(object obj) =>
+        obj is Money m && m.total == total;
+
+    public override int GetHashCode() => total.GetHashCode();
 }
 
 class Program
 {
     static void Main()
     {
-        Instrument[] list =
-        {
-            new Skripka(),
-            new Trombon(),
-            new Ukulele(),
-            new Violonchel()
-        };
+        Money a = new Money(10, 50);
+        Money b = new Money(5, 75);
 
-        foreach (var i in list)
+        while (true)
         {
-            i.Show();
-            i.Desc();
-            i.History();
-            i.Sound();
-            Console.WriteLine();
-        }
-    }
-}
+            Console.WriteLine("\n=== М Е Н Ю ===");
+            Console.WriteLine("1. Додати суми (a + b)");
+            Console.WriteLine("2. Відняти суми (a - b)");
+            Console.WriteLine("3. Множення a * число");
+            Console.WriteLine("4. Ділення a / число");
+            Console.WriteLine("5. ++a");
+            Console.WriteLine("6. --a");
+            Console.WriteLine("7. Порівняння a і b");
+            Console.WriteLine("0. Вихід");
+            Console.Write("Ваш вибір: ");
+
+            try
+            {
+                int choice = int.Parse(Console.ReadLine());
+                if (choice == 0) break;
+
+                switch (choice)
+                {
+                    case 1:
+                        Console.WriteLine(a + b);
+                        break;
+                    case 2:
+                        Console.WriteLine(a - b);
+                        break;
+                    case 3:
+                        Console.Write("Введіть число: ");
+                        int m1 = int.Parse(Console.ReadLine());
+                        Console.WriteLine(a * m1);
+                        break;
+                    case 4:
+                        Console.Write("Введіть число: ");
+                        int m2 = int.Parse(Console.ReadLine());
+                        Console.WriteLine(a / m2);
+                        break;
+                    case 5:
+                        a++;
+                        Console.WriteLine(a);
+                        break;
+                    case 6:
+                        a--;
+                        Console.WriteLine(a);
+                        break;
+                    case 7:
+                        Console.WriteLine($"a == b: {a == b}");
+                        Console.WriteLine($"a != b: {a != b}");
+                        Console.WriteLine($"a > b:  {a > b}");
+                        Console.WriteLine($"a < b:  {a < b}");
+                        break;
+                }
+            }
+            catch (BankruptException ex)
+            {
+                Console.WriteLine("ПОМИЛКА: " + ex.Message);
